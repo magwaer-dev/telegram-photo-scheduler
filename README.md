@@ -10,9 +10,9 @@ Create a dedicated bot with [BotFather](https://t.me/BotFather) and save its tok
 
 For private chats, use Telegram's **Copy Message Link** on a post in each location. A backup link shaped like `https://t.me/c/1111111111/42` gives source chat ID `-1001111111111`. A group link shaped like `https://t.me/c/2222222222/17/65` gives destination chat ID `-1002222222222` and topic ID `17`. Replace the examples throughout with your own IDs. Choose a dedicated topic with ID greater than 1.
 
-## 2. Install and create the database
+## 2. Install and configure
 
-Install Node.js 22.13 or newer, Git and npm. Sign in to a Cloudflare account with Workers and D1 available. The examples below use PowerShell, from the root of your clone.
+Install [Node.js](https://nodejs.org/) (22.13 or newer, with npm) and [Git](https://git-scm.com/downloads). Have your [Cloudflare account](https://dash.cloudflare.com/) and the two Telegram message links ready. On Windows, open PowerShell and run:
 
 ```powershell
 git clone https://github.com/magwaer-dev/telegram-photo-scheduler.git
@@ -20,17 +20,20 @@ cd telegram-photo-scheduler
 npm.cmd ci
 npm.cmd test
 npx.cmd wrangler login
-Copy-Item wrangler.example.json wrangler.json
 npx.cmd wrangler d1 create telegram-photo-scheduler
+npm.cmd run configure
 ```
 
-Paste the returned database ID into `wrangler.json`. If you choose another database name, update the config and commands. Choose a Worker name available in your account. Leave `ENABLED` set to the string `"false"` during setup.
+On macOS or Linux, use the same commands with `npm` and `npx` in place of `npm.cmd` and `npx.cmd`.
 
-```powershell
-npx.cmd wrangler d1 execute telegram-photo-scheduler --remote --file schema.sql
-```
+The configuration wizard asks for the database ID from the create command and the two Telegram links. It creates private local files named `wrangler.json` and `setup.sql`. It starts with an empty queue. For an existing archive, see the optional instructions below.
 
-Create a local file named `setup.sql` containing the following SQL, with your channel, group and topic IDs substituted. Run this initialization once on a fresh database.
+<details>
+<summary>Manual configuration or existing archive</summary>
+
+Copy `wrangler.example.json` to `wrangler.json`, paste in your database ID and leave `ENABLED` set to the string `"false"`. These instructions use the database name `telegram-photo-scheduler`. If you choose another name, update the config and commands. Use a fresh Worker and database for each independent installation.
+
+Create `setup.sql` with your own IDs, or edit the file the wizard created:
 
 ```sql
 INSERT INTO binding(id,source,chat,topic) VALUES(1,'-1001111111111','-1002222222222',17);
@@ -39,7 +42,12 @@ INSERT INTO progress(id,next_message,last_message) VALUES(1,1,0);
 
 The pair `1,0` starts with an empty queue and accepts new channel photos after the webhook is connected. To start with an existing archive, replace it with the first and last **message IDs** of a verified consecutive run of photos in the backup channel. Every ID in that range must identify a copyable photo in the desired order. For a mixed or gapped history, use the empty queue and forward the desired photos into Backup after setup.
 
+</details>
+
+Initialize your fresh database and deploy the Worker:
+
 ```powershell
+npx.cmd wrangler d1 execute telegram-photo-scheduler --remote --file schema.sql
 npx.cmd wrangler d1 execute telegram-photo-scheduler --remote --file setup.sql
 npm.cmd run deploy
 npx.cmd wrangler secret put BOT_TOKEN
