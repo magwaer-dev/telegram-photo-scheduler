@@ -1,0 +1,17 @@
+{
+  "name": "telegram-photo-scheduler",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test": "node --test test.mjs",
+    "deploy": "wrangler deploy",
+    "setup:webhook": "node --env-file=.env setup-webhook.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
+  }
+}
